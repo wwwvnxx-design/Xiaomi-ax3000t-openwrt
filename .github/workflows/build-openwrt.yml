@@ -196,6 +196,10 @@ jobs:
         make defconfig
 
         # 确认 ssr-plus / shadowsocks-libev (CFB) 配置是否生效
+        echo "================ Target device ================"
+        grep -E '^CONFIG_TARGET_PROFILE=|^CONFIG_TARGET_mediatek_filogic_DEVICE_.*=y' .config || true
+        echo "=============================================="
+
         echo "================ SS CFB 配置检查 ================"
         grep -E '^CONFIG_PACKAGE_(luci-app-ssr-plus|shadowsocks-libev-)' .config || true
         echo "================================================="
@@ -205,8 +209,14 @@ jobs:
         grep -E '^CONFIG_PACKAGE_ua3f=' .config || true
         echo "================================================"
 
-        # 下载软件包
-        make download -j$(nproc) || make download -j1 || make download -j1 V=s
+        # 下载软件包（加超时与重试，避免个别源连接卡死导致任务一直挂起）
+        for i in 1 2 3; do
+          echo "==== download attempt $i ===="
+          timeout --kill-after=30 420 make download -j$(nproc) && break
+          echo "download attempt $i incomplete, retrying..."
+          sleep 5
+        done
+        timeout --kill-after=30 300 make download -j1 || true
 
         # 删除异常的小文件
         find dl -size -1024c -exec ls -l {} \;
