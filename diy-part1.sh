@@ -15,3 +15,7 @@
 
 # Add a feed source
 echo 'src-git passwall2 https://github.com/Openwrt-Passwall/openwrt-passwall2.git' >>feeds.conf.default
+
+# Apply Xiaomi AX3000T OpenWrt U-Boot (ubootmod) layout support
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+git apply --whitespace=nowarn "$SCRIPT_DIR/ubootmod-ax3000t.patch"

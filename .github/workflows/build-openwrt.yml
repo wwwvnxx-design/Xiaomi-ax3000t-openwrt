@@ -253,6 +253,22 @@ jobs:
         strings "$SSBIN" | grep -q 'aes-128-cfb'
         echo "PASS: aes-256-cfb / aes-128-cfb present in ss-local"
 
+    - name: Verify ubootmod firmware image  # 校验 ubootmod FIT 固件
+      if: steps.compile.outputs.status == 'success'
+      run: |
+        cd openwrt
+        ITB=$(find bin/targets -type f -name '*xiaomi_mi-router-ax3000t-ubootmod-squashfs-sysupgrade.itb' | head -n 1)
+        if [ -z "$ITB" ]; then
+          echo "ERROR: ubootmod sysupgrade.itb not found"
+          find bin/targets -type f | head -n 40
+          exit 1
+        fi
+        echo "Found image: $ITB"
+        MAGIC=$(head -c 4 "$ITB" | od -An -tx1 | tr -d ' \n')
+        echo "FIT magic: $MAGIC"
+        [ "$MAGIC" = "d00dfeed" ] || { echo "ERROR: not a FIT image"; exit 1; }
+        echo "PASS: ubootmod FIT sysupgrade image present"
+
     - name: Check space usage  # 检查空间使用情况
       if: (!cancelled())
       run: df -hT
